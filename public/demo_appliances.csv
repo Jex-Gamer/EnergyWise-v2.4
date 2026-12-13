@@ -1,0 +1,7 @@
+Appliance,Quantity,kwh_per_year,weekly_usage
+Refrigerator,1,420kWh,168 hr
+Clothes Washer,1,110kWh,3 hr
+Clothes Dryer,1,640kWh,4 hr
+Dishwasher,1,270kWh,5 hr
+Television,2,150kWh,20 hr
+Microwave,1,90kWh,3 hr

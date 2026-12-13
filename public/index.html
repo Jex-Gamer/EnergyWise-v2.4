@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ENERGYWISE | Household Energy Intelligence</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="appliances.js"></script>
+  <script defer src="ai.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div><h1>ENERGYWISE</h1><p>Household electricity analysis & hidden-waste investigation</p></div>
+    <span id="connection" class="status">Checking server…</span>
+  </header>
+  <main class="container">
+    <section class="panel import-panel">
+      <div><h2>Household billing dataset</h2><p>Try the clearly labeled demo, or import your own bills. Each browser has its own private workspace.</p></div>
+      <div class="import-controls">
+        <input id="csvFile" type="file" accept=".csv,text/csv">
+        <button id="importButton">Import CSV</button>
+        <button id="sampleButton">Load my project data</button>
+        <button id="demoButton" class="secondary">Load demo data</button>
+        <button id="refreshButton" class="secondary">Reanalyze data</button>
+        <button id="clearButton" class="danger">Clear stored data</button>
+      </div>
+      <p id="message" class="message" role="status"></p>
+      <p class="hint">Public team demo: share the website link, then each teammate can load demo data or import their own CSV. Do not upload account numbers, names, or addresses.</p>
+      <p class="hint">Your CSV is saved in this browser only; it is not shared with teammates. <span id="recordCount">No dataset loaded yet.</span></p>
+    </section>
+
+    <nav class="tabs" aria-label="ENERGYWISE sections">
+      <button class="tab-button active" data-tab="statisticsTab">1. Energy Statistics</button>
+      <button class="tab-button" data-tab="insightsTab">2. AI Hidden Waste Analyzer</button>
+      <button class="tab-button" data-tab="appliancesTab">3. Appliance Results</button>
+    </nav>
+
+    <section id="statisticsTab" class="tab-panel active">
+      <div class="section-heading"><div><h2>Your electricity use and cost</h2><p>The numbers that matter most for your household, calculated from your imported bills.</p></div></div>
+      <section class="metrics six" id="metrics">
+        <article class="metric"><span>Total electricity</span><strong>—</strong><small>kWh</small></article>
+        <article class="metric"><span>Total cost</span><strong>—</strong><small>USD</small></article>
+        <article class="metric"><span>Average bill</span><strong>—</strong><small>USD</small></article>
+        <article class="metric"><span>Average price</span><strong>—</strong><small>per kWh</small></article>
+        <article class="metric"><span>Next bill estimate</span><strong>—</strong><small></small></article>
+        <article class="metric"><span>Vs. a year ago</span><strong>—</strong><small></small></article>
+      </section>
+      <section class="charts-grid">
+        <article class="panel chart-panel"><h3>Electricity use by billing period</h3><p>Actual kWh on each bill. Periods can have different numbers of days.</p><div class="chart-wrap"><canvas id="usageChart"></canvas></div></article>
+        <article class="panel chart-panel"><h3>Cost by billing period</h3><p>What each bill cost, in dollars.</p><div class="chart-wrap"><canvas id="chargesChart"></canvas></div></article>
+        <article class="panel chart-panel wide"><h3>Is your use rising or falling? (trend rate)</h3><p id="trendSummary" class="trend-summary">Import a dataset to see your trend.</p><div class="chart-wrap"><canvas id="trendChart"></canvas></div></article>
+      </section>
+      <section class="panel"><h2>Next bill estimate</h2><div id="forecastPlain" class="forecast"><p>Import a dataset to calculate an estimate.</p></div></section>
+
+      <details class="panel tech-details" id="technicalDetails">
+        <summary><strong>Technical statistics</strong> <span>Mean, standard deviation, variance, correlations and outlier tests. Mostly useful for researchers.</span></summary>
+        <section class="charts-grid">
+          <article class="panel chart-panel"><h3>Daily-normalized consumption</h3><p>kWh divided by billing days for a fairer comparison.</p><div class="chart-wrap"><canvas id="dailyChart"></canvas></div></article>
+          <article class="panel chart-panel"><h3>Charges vs electricity use</h3><p>Association between kWh and current charges; not proof of causation.</p><div class="chart-wrap"><canvas id="costChart"></canvas></div></article>
+          <article class="panel chart-panel"><h3>Daily electricity cost</h3><p>Current charges divided by billing days.</p><div class="chart-wrap"><canvas id="dailyCostChart"></canvas></div></article>
+        </section>
+        <section class="panel"><h2>Descriptive statistics</h2><p class="subtext">Calculated from daily-normalized electricity use unless stated otherwise.</p><div id="statisticsTable" class="table-wrap"><p>Import a dataset to calculate statistics.</p></div></section>
+        <section class="panel"><h2>Relationships & regression</h2><div id="modelResults" class="results-grid"><p>Import a dataset to calculate model results.</p></div></section>
+        <section class="panel"><h2>Simple whole-history outlier screen</h2><p class="subtext">Ignores weather and season, so summer and winter peaks can look unusual. The Hidden Waste tab uses a weather-aware method instead.</p><div id="anomalyTable" class="table-wrap"><p>No analysis available.</p></div></section>
+        <section class="panel"><h2>Straight-line next-period estimate</h2><div id="forecast" class="forecast"><p>Import a dataset to calculate an estimate.</p></div></section>
+      </details>
+    </section>
+
+    <section id="insightsTab" class="tab-panel">
+      <div class="section-heading"><div><h2>AI hidden energy-waste investigation</h2><p>Finds electricity use that your weather and season do not explain, then turns it into plain-language next steps.</p></div></div>
+      <div id="aiPanelWaste" class="ai-mount" data-scope="waste"></div>
+
+      <section class="panel weather-panel">
+        <div><h2>Make detection weather-aware</h2><p>Hot summers and cold winters are normal, not waste. Enter where you live so each bill is compared with the weather that period. Without it, the app falls back to a time-of-year pattern.</p></div>
+        <div class="import-controls">
+          <input id="locationInput" type="text" maxlength="60" placeholder="City, ST or ZIP (for example Garner, NC)" autocomplete="off">
+          <button id="locationButton">Match weather</button>
+          <button id="locationClear" class="secondary">Remove</button>
+        </div>
+        <p id="weatherMessage" class="message" role="status"></p>
+        <p class="hint">Only the place name or ZIP goes to the free Open-Meteo service (and a ZIP lookup service); no bill data does. Weather you enter here is kept for this browser session on the server.</p>
+      </section>
+
+      <section class="panel"><h2>Actual vs expected daily use</h2><p class="subtext" id="expectedSubtext">Expected use is what the model predicts for each billing period. Red points are bills well above expectation.</p><div class="chart-wrap tall"><canvas id="expectedChart"></canvas></div></section>
+
+      <div id="insightSummary" class="insight-summary">Import your bills to generate household-specific findings.</div>
+      <div id="insightsList" class="insights-list"><p>Waiting for billing data.</p></div>
+
+      <details class="panel tech-details" id="validationBox">
+        <summary><strong>How accurate is this detector?</strong> <span>Test results on simulated households with known extra use.</span></summary>
+        <div id="validationBody"><p>Loading test results…</p></div>
+      </details>
+
+      <section class="panel audit-panel"><h2>What would make detection stronger?</h2><div class="audit-grid">
+        <div><h3>Hourly or 15-minute usage</h3><p>Reveals overnight baseload, repeated peaks and time-of-day patterns. Ask your utility for Green Button data.</p></div>
+        <div><h3>Your location</h3><p>Weather matching separates heating and cooling from avoidable use. Add it above.</p></div>
+        <div><h3>Household context</h3><p>Occupancy, thermostat changes, new equipment and schedule changes explain why use changed.</p></div>
+      </div></section>
+    </section>
+
+    <section id="appliancesTab" class="tab-panel">
+      <div class="section-heading"><div><h2>Appliance energy results</h2><p>Checks your appliance list against your actual bills and flags ratings or hours that do not add up.</p></div></div>
+      <section class="panel import-panel">
+        <div><h2>Appliance dataset</h2><p>CSV columns: <code>Appliance, Quantity, kwh_per_year, weekly_usage</code> (for example <code>Television,1,395kWh,4 hr</code>). An optional <code>Data Type</code> column (Estimated or Manufacturer) lowers confidence for estimates.</p></div>
+        <div class="import-controls">
+          <input id="applianceFile" type="file" accept=".csv,text/csv">
+          <button id="applianceImportButton">Import appliance CSV</button>
+        </div>
+        <p id="applianceMessage" class="message" role="status"></p>
+      </section>
+      <div id="aiPanelAppliances" class="ai-mount" data-scope="appliances"></div>
+      <div id="applianceEmpty" class="panel empty-state"><strong>No appliance data yet.</strong><p>Import an appliance CSV above, or use “Load my project data” / “Load demo data” at the top of the page.</p></div>
+      <div id="applianceResults" hidden>
+        <p id="applianceAssumption" class="engine-note small"></p>
+        <section class="metrics" id="applianceMetrics"></section>
+        <section class="charts-grid">
+          <article class="panel chart-panel"><h3>Appliance energy vs typical range</h3><p>Bars show your kWh per year for each appliance line; markers show rough typical per-unit limits.</p><div class="chart-wrap"><canvas id="applianceChart"></canvas></div></article>
+          <article class="panel chart-panel"><h3>Where household electricity goes (estimate)</h3><p>Listed appliances vs other always-on load vs heating/cooling load.</p><div class="chart-wrap"><canvas id="breakdownChart"></canvas></div></article>
+        </section>
+        <div id="applianceFindings" class="insights-list"></div>
+        <section class="panel"><h2>Appliance breakdown</h2><p class="subtext">Cost uses your average price per kWh. Implied watts = yearly kWh ÷ hours of use per year. Typical ranges are rough planning values, not standards.</p><div id="applianceTable" class="table-wrap"></div></section>
+        <section class="panel" id="missingPanel"><h2>Common loads not in your list</h2><p class="subtext">These are often among the largest electricity users in a home. Add the ones you own to improve the analysis.</p><div id="missingLoads" class="chip-row"></div></section>
+      </div>
+    </section>
+    <footer>ENERGYWISE research prototype · Evidence-led estimates only · No guaranteed savings claims</footer>
+  </main>
+</body>
+</html>
